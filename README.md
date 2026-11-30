@@ -1,20 +1,39 @@
 # VeriSQL – Multi-Agent Text-to-SQL System
 
-An MCP-powered multi-agent Text-to-SQL application that converts natural-language questions into SQL queries, independently verifies generated queries, automatically repairs incorrect SQL, and executes approved queries against relational databases.
+<p align="center">
+  <strong>An MCP-Powered Multi-Agent AI System for Intelligent and Secure SQL Generation</strong>
+</p>
+
+<p align="center">
+  <a href="http://www.verisql.in/">🌐 Live Application</a> •
+  <a href="https://github.com/Monish-Ram250">GitHub</a>
+</p>
 
 ---
 
-## Project Overview
+## 🚀 Live Deployment
 
-VeriSQL is designed to simplify database interaction by allowing users to query relational databases using natural language instead of writing SQL manually.
+VeriSQL is successfully deployed on **Amazon Web Services (AWS)** and publicly accessible.
+
+**Live Application:** http://www.verisql.in/
+
+The application enables users to connect relational databases, ask questions in natural language, generate SQL queries, independently verify them, automatically repair incorrect queries and execute approved queries.
+
+---
+
+## 📌 Project Overview
+
+VeriSQL is an MCP-powered multi-agent Text-to-SQL application that converts natural-language questions into SQL queries, independently verifies generated queries, automatically repairs incorrect SQL and executes approved queries against relational databases.
 
 The system uses specialised AI agents and Model Context Protocol (MCP) servers to retrieve database schemas, generate SQL queries, validate query safety, identify errors and perform automated repairs.
 
 It also incorporates long-term semantic memory to retrieve relevant previous query experiences and provide additional context during SQL generation.
 
-**Current Status:** The complete agentic workflow, FastAPI backend and interactive frontend are working locally. AWS Blue-Green deployment is currently under development.
+**Project Status:** Fully developed, integrated and deployed on AWS.
 
-## System Architecture
+---
+
+## 🏗️ System Architecture
 
 ```mermaid
 flowchart TD
@@ -36,7 +55,9 @@ flowchart TD
     L --> O
 ```
 
-## Key Features
+---
+
+## ✨ Key Features
 
 ### 1. Schema MCP Server
 
@@ -65,7 +86,7 @@ Converts natural-language questions into SQL queries.
 
 Exposes SQL generation and repair capabilities through MCP tools.
 
-**Tools:**
+**Available tools:**
 
 - `generate_sql` – Generates SQL from a natural-language question and schema context.
 - `repair_sql` – Corrects previously generated SQL using evaluator feedback.
@@ -133,7 +154,7 @@ The repair node routes back to evaluation so that every repaired query is checke
 
 The frontend provides an interface for interacting with VeriSQL.
 
-Features include:
+**Features include:**
 
 - Natural-language query workspace.
 - Database connection management.
@@ -148,7 +169,7 @@ The frontend is built using HTML, CSS and JavaScript and communicates with the F
 
 ---
 
-## Security Architecture and Guardrails
+## 🔐 Security Architecture and Guardrails
 
 Security is a core part of VeriSQL. Since LLM-generated SQL can contain incorrect, destructive or potentially sensitive operations, the system implements multiple layers of validation and database-level restrictions.
 
@@ -171,7 +192,7 @@ Implemented checks include:
 - SQL statement-type validation.
 - Rejection of destructive and data-modifying operations.
 
-Operations restricted by the verifier include:
+Restricted operations include:
 
 - `INSERT`
 - `UPDATE`
@@ -210,20 +231,20 @@ Operations restricted by the verifier include:
 - Memory does not bypass current schema or security validation.
 - Every new query must pass the current verification process.
 
-**Known Security Limitation:** The current development implementation has a known limitation involving wildcard projections such as `SELECT *`, which may expose restricted columns if sensitive-column checks do not expand wildcard selections against the database schema. Strengthening wildcard handling and column-level access control is part of the planned security improvements.
+**Known Security Limitation:** The current implementation has a known limitation involving wildcard projections such as `SELECT *`, which may expose restricted columns if sensitive-column checks do not expand wildcard selections against the database schema. Strengthening wildcard handling and column-level access control is a planned security improvement.
 
-**Security principle:** Never trust LLM-generated SQL directly. Every query must pass independent validation and controlled execution before its results are returned.
+**Security Principle:** Never trust LLM-generated SQL directly. Every query must pass independent validation and controlled execution before its results are returned.
 
 ---
 
-## Technology Stack
+## 🛠️ Technology Stack
 
 | Category | Technologies |
 |---|---|
 | Programming Language | Python |
 | Backend | FastAPI |
 | AI Model Provider | Groq |
-| Model | GPT-OSS-20B |
+| AI Model | GPT-OSS-20B |
 | Agent Framework | LangChain |
 | Workflow Orchestration | LangGraph |
 | Agent Communication | Model Context Protocol (MCP) |
@@ -234,12 +255,12 @@ Operations restricted by the verifier include:
 | Database | SQLite, PostgreSQL, MySQL |
 | Memory Storage | SQLite |
 | Frontend | HTML, CSS, JavaScript |
+| Cloud Deployment | AWS |
 | Version Control | Git, GitHub |
-| Cloud Deployment | AWS – Blue-Green Deployment (In Progress) |
 
 ---
 
-## Project Structure
+## 📂 Project Structure
 
 ```text
 VeriSQL/
@@ -277,7 +298,7 @@ VeriSQL/
 
 ---
 
-## Local Setup and Execution
+## ⚙️ Local Setup and Execution
 
 ### 1. Clone the Repository
 
@@ -325,7 +346,7 @@ GROQ_API_KEY=your_groq_api_key
 
 Add any other environment variables required by your configuration.
 
-Never commit your actual `.env` file or API keys to GitHub.
+**Important:** Never commit your actual `.env` file or API keys to GitHub.
 
 ### 5. Start the FastAPI Application
 
@@ -341,11 +362,9 @@ uvicorn app:app --reload
 | FastAPI Swagger Documentation | http://127.0.0.1:8000/docs |
 | Backend Health Check | http://127.0.0.1:8000/api/health |
 
-The application is currently functional in the local development environment.
-
 ---
 
-## API Endpoints
+## 🔌 API Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -360,46 +379,7 @@ The application is currently functional in the local development environment.
 
 ---
 
-## Engineering and Implementation
-
-### Schema Intelligence and MCP Integration
-
-- Developed Schema MCP for database discovery and schema retrieval.
-- Implemented table, column and relationship identification.
-- Added relevant-column retrieval and controlled sample-value access.
-- Implemented database allowlisting and metadata access restrictions.
-
-### Multi-Agent SQL Generation and Verification
-
-- Developed the Writer Agent for natural-language-to-SQL generation.
-- Integrated Groq, LangChain and Pydantic structured outputs.
-- Implemented SQLGlot-based parsing and validation.
-- Developed the Verifier MCP for independent syntax, safety, schema and execution checks.
-- Implemented the Evaluator Agent for semantic assessment and actionable feedback.
-- Built an automated SQL repair loop with a maximum of three attempts.
-- Added evaluation and repair logging.
-
-### Long-Term Memory and Workflow Orchestration
-
-- Implemented persistent semantic memory using SQLite.
-- Integrated Sentence Transformers with all-MiniLM-L6-v2 embeddings.
-- Implemented cosine similarity-based memory retrieval.
-- Added accepted and failed experience filtering.
-- Integrated retrieved memory context into SQL generation.
-- Developed LangGraph-based workflow orchestration.
-- Connected memory retrieval, generation, evaluation, conditional repair, final response generation and memory storage.
-
-### Backend, Frontend and Application Integration
-
-- Developed the FastAPI backend.
-- Integrated the MCP servers and AI agents into the application workflow.
-- Built the interactive frontend using HTML, CSS and JavaScript.
-- Implemented database connection management, schema exploration, query execution and result presentation.
-- Integrated query history and long-term memory functionality.
-
----
-
-## Evaluation and Testing
+## 🧪 Evaluation and Testing
 
 The initial development benchmark contains eight test cases covering:
 
@@ -429,7 +409,7 @@ These are preliminary results from a small development benchmark, not generalise
 
 ### Web Application Testing
 
-The local web application has also been tested with a multi-table JOIN query involving:
+The application has also been tested with a multi-table JOIN query involving:
 
 - `employees`
 - `employee_projects`
@@ -439,73 +419,36 @@ The application successfully generated, verified and executed the query, returni
 
 ---
 
-## Deployment Roadmap
+## ☁️ AWS Deployment
 
-### Current Status – Local Development
+VeriSQL is successfully deployed on Amazon Web Services (AWS).
 
-The complete agentic application workflow has been developed by **Akula Monish Ram** and is working locally.
+**Deployment highlights:**
 
-Completed development includes:
+- AWS cloud hosting.
+- FastAPI backend integration.
+- Interactive frontend deployment.
+- Integrated multi-agent workflow.
+- MCP server integration.
+- Database connectivity and query execution.
+- Public accessibility through a custom domain.
 
-- Three MCP servers: Schema, Writer and Verifier.
-- Writer Agent and Evaluator Agent.
-- SQL generation, verification and automated repair.
-- Security guardrails and read-only execution.
-- Long-term semantic memory.
-- LangGraph multi-agent orchestration.
-- FastAPI backend.
-- Interactive frontend.
-- Initial functional testing and evaluation.
+### Live Application
 
-### In Progress – AWS Blue-Green Deployment
-
-**Deployment Lead: Raghava Sai**
-
-Raghava Sai is currently working on the AWS deployment architecture and implementation of Blue-Green deployment for VeriSQL.
-
-The planned deployment approach includes:
-
-**Blue Environment**
-- Represents the currently stable application version.
-- Continues serving traffic while a new release is prepared.
-
-**Green Environment**
-- Hosts the new application version.
-- Is deployed and tested independently before receiving production traffic.
-
-**Traffic Switching**
-- Routes application traffic to the Green environment after successful validation.
-
-**Rollback**
-- Enables switching back to the Blue environment if the new deployment encounters issues.
-
-The objective is to support safer application releases, minimise deployment downtime and enable controlled version transitions.
-
-**Deployment Status:** AWS deployment is in progress. Production deployment, traffic switching and rollback are not yet claimed as completed.
+🌐 http://www.verisql.in/
 
 ---
 
-## Future Improvements
+## 👨‍💻 Project Contributors and Responsibilities
 
-- Complete AWS Blue-Green deployment.
-- Strengthen wildcard SQL and column-level security.
-- Expand benchmark coverage with more complex SQL queries.
-- Improve memory retrieval and database isolation.
-- Implement stronger authentication and multi-user access controls.
-- Improve monitoring and deployment reliability.
-- Conduct broader end-to-end testing across supported databases.
-
----
-
-## Project Contributors and Responsibilities
-
-### Akula Monish Ram
+### Monish Ram
 
 **Role: Backend Developer | AI/ML Engineer**
 
 Responsible for developing the complete backend and agentic AI workflow of VeriSQL.
 
 **Key Contributions:**
+
 - Designed and developed all three MCP servers: Schema, Writer and Verifier.
 - Developed the Writer Agent and Evaluator Agent.
 - Implemented natural-language-to-SQL generation.
@@ -517,32 +460,50 @@ Responsible for developing the complete backend and agentic AI workflow of VeriS
 - Integrated agents, MCP servers, database operations and memory into the backend application.
 - Conducted backend testing and benchmark evaluation.
 
-GitHub: [Monish-Ram250](https://github.com/Monish-Ram250)
+**GitHub:** https://github.com/Monish-Ram250
 
 ### Raghava Sai
 
 **Role: Frontend Developer | AWS Cloud Deployment**
 
-Responsible for developing the frontend interface and working on the cloud deployment of VeriSQL.
+Responsible for frontend development and cloud deployment of VeriSQL.
 
 **Key Contributions:**
-- Developing the interactive frontend using HTML, CSS and JavaScript.
-- Working on frontend integration with the FastAPI backend.
-- Implementing the user interface for database connections, natural-language queries, generated SQL and query results.
-- Working on AWS cloud deployment.
-- Implementing the Blue-Green deployment strategy.
-- Working on deployment environments, traffic management and rollback mechanisms.
+
+- Developed the interactive frontend using HTML, CSS and JavaScript.
+- Integrated the frontend with the FastAPI backend.
+- Implemented the user interface for database connections, natural-language queries, generated SQL and query results.
+- Worked on AWS cloud deployment.
+- Configured application hosting and deployment.
+- Contributed to making the application publicly accessible through its custom domain.
 
 ### Collaboration
 
-Monish is responsible for the complete backend development, including the MCP servers, AI agents, SQL generation and verification, long-term memory, LangGraph orchestration and FastAPI integration.
+Monish Ram is responsible for backend development, including MCP servers, AI agents, SQL generation and verification, long-term memory, LangGraph orchestration and FastAPI integration.
 
-Raghava Sai is responsible for frontend development and is working on AWS cloud deployment and Blue-Green deployment implementation.
+Raghava Sai is responsible for frontend development and AWS cloud deployment.
 
- Demo Video Link :[ https://drive.google.com/file/d/1jqj-IlgAA30fljfZ_gmnqbEXKs4JbMOz/view?usp=sharing](https://drive.google.com/file/d/1Ar-zJfyDodJoejnDMGCCLuzirEFc9cGe/view?usp=sharing)
-
-Together, we are building VeriSQL as a complete multi-agent Text-to-SQL application with an interactive frontend and cloud deployment.
+Together, we developed and deployed VeriSQL as a complete multi-agent Text-to-SQL application.
 
 ---
 
-**VeriSQL – Making Natural Language Database Interaction Safer Through Multi-Agent Intelligence.**
+## 🔮 Future Improvements
+
+- Strengthen wildcard SQL and column-level security.
+- Expand benchmark coverage with more complex SQL queries.
+- Improve memory retrieval and database isolation.
+- Implement stronger authentication and multi-user access controls.
+- Improve application monitoring and reliability.
+- Conduct broader end-to-end testing across supported databases.
+
+---
+
+## 🎥 Project Demonstration
+
+**Live Application:** http://www.verisql.in/
+
+---
+
+<p align="center">
+  <strong>VeriSQL – Making Natural Language Database Interaction Safer Through Multi-Agent Intelligence.</strong>
+</p>
