@@ -1,13 +1,26 @@
 # VeriSQL – Multi-Agent Text-to-SQL System
 
-<p align="center">
-  <strong>An MCP-Powered Multi-Agent AI System for Intelligent and Secure SQL Generation</strong>
+<div align="center">
+
+### An MCP-Powered Multi-Agent AI System for Intelligent and Secure SQL Generation
+
+<p>
+  <a href="http://www.verisql.in/"><strong>🌐 Live Application</strong></a>
+  &nbsp; • &nbsp;
+  <a href="https://github.com/Monish-Ram250"><strong>GitHub Profile</strong></a>
 </p>
 
-<p align="center">
-  <a href="http://www.verisql.in/">🌐 Live Application</a> •
-  <a href="https://github.com/Monish-Ram250">GitHub</a>
+<p>
+  <img src="https://img.shields.io/badge/Deployment-AWS-orange?style=for-the-badge&logo=amazonaws" />
+  <img src="https://img.shields.io/badge/Backend-FastAPI-green?style=for-the-badge&logo=fastapi" />
+  <img src="https://img.shields.io/badge/AI-Multi--Agent-blue?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Protocol-MCP-purple?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Orchestration-LangGraph-black?style=for-the-badge" />
 </p>
+
+**Live Website:** https://www.verisql.in/
+
+</div>
 
 ---
 
@@ -15,7 +28,7 @@
 
 VeriSQL is successfully deployed on **Amazon Web Services (AWS)** and publicly accessible.
 
-**Live Application:** http://www.verisql.in/
+🌐 **Live Application:** [http://www.verisql.in/](http://www.verisql.in/)
 
 The application enables users to connect relational databases, ask questions in natural language, generate SQL queries, independently verify them, automatically repair incorrect queries and execute approved queries.
 
@@ -31,27 +44,34 @@ It also incorporates long-term semantic memory to retrieve relevant previous que
 
 **Project Status:** Fully developed, integrated and deployed on AWS.
 
----
-
 ## 🏗️ System Architecture
 
 ```mermaid
 flowchart TD
     A[User Natural Language Query] --> B[FastAPI Backend]
+
     B --> C[Long-Term Semantic Memory]
     C --> D[Schema MCP Server]
+
     D --> E[Writer Agent]
     E --> F[Writer MCP Server]
+
     F --> G[Verifier MCP Server]
     G --> H[Evaluator Agent]
+
     H --> I{Validation Result}
+
     I -->|Accepted| J[Read-Only SQL Execution]
     I -->|Needs Repair| K[Writer Agent Repair]
+
     K --> G
+
     I -->|Rejected| L[Return Error]
+
     J --> M[Final Response]
     M --> N[Memory Storage]
-    N --> O[Frontend]
+    N --> O[Interactive Frontend]
+
     L --> O
 ```
 
@@ -86,16 +106,18 @@ Converts natural-language questions into SQL queries.
 
 Exposes SQL generation and repair capabilities through MCP tools.
 
-**Available tools:**
+**Available Tools:**
 
-- `generate_sql` – Generates SQL from a natural-language question and schema context.
-- `repair_sql` – Corrects previously generated SQL using evaluator feedback.
+| Tool | Description |
+|---|---|
+| `generate_sql` | Generates SQL from a natural-language question and schema context. |
+| `repair_sql` | Corrects previously generated SQL using evaluator feedback. |
 
 ### 4. Verifier MCP Server
 
 Independently validates generated SQL before execution.
 
-**Verification capabilities:**
+**Verification Capabilities:**
 
 - SQL syntax validation.
 - SQL safety validation.
@@ -138,7 +160,7 @@ Retrieved memories are used as additional context, not as trusted SQL instructio
 
 LangGraph coordinates the multi-agent workflow through state management and conditional routing.
 
-**Workflow components:**
+**Workflow Components:**
 
 1. Memory retrieval.
 2. SQL generation.
@@ -154,7 +176,7 @@ The repair node routes back to evaluation so that every repaired query is checke
 
 The frontend provides an interface for interacting with VeriSQL.
 
-**Features include:**
+**Features Include:**
 
 - Natural-language query workspace.
 - Database connection management.
@@ -192,14 +214,16 @@ Implemented checks include:
 - SQL statement-type validation.
 - Rejection of destructive and data-modifying operations.
 
-Restricted operations include:
+**Restricted Operations:**
 
-- `INSERT`
-- `UPDATE`
-- `DELETE`
-- `DROP`
-- `ALTER`
-- `CREATE`
+```sql
+INSERT
+UPDATE
+DELETE
+DROP
+ALTER
+CREATE
+```
 
 ### 3. Sensitive Data Protection
 
@@ -314,15 +338,13 @@ cd VeriSQL-Multi-Agent-Text-to-SQL
 python -m venv venv
 ```
 
-Activate it:
-
-**Windows**
+**Activate on Windows:**
 
 ```bash
 venv\Scripts\activate
 ```
 
-**Linux / macOS**
+**Activate on Linux / macOS:**
 
 ```bash
 source venv/bin/activate
@@ -419,11 +441,11 @@ The application successfully generated, verified and executed the query, returni
 
 ---
 
-## ☁️ AWS Deployment
+## ☁️ AWS Cloud Deployment
 
-VeriSQL is successfully deployed on Amazon Web Services (AWS).
+VeriSQL is successfully deployed on **Amazon Web Services (AWS)**.
 
-**Deployment highlights:**
+**Deployment Highlights:**
 
 - AWS cloud hosting.
 - FastAPI backend integration.
@@ -435,7 +457,15 @@ VeriSQL is successfully deployed on Amazon Web Services (AWS).
 
 ### Live Application
 
-🌐 http://www.verisql.in/
+<div align="center">
+
+**🌐 http://www.verisql.in/**
+
+<a href="http://www.verisql.in/">
+  <strong>Visit VeriSQL</strong>
+</a>
+
+</div>
 
 ---
 
@@ -460,7 +490,7 @@ Responsible for developing the complete backend and agentic AI workflow of VeriS
 - Integrated agents, MCP servers, database operations and memory into the backend application.
 - Conducted backend testing and benchmark evaluation.
 
-**GitHub:** https://github.com/Monish-Ram250
+**GitHub:** [Monish-Ram250](https://github.com/Monish-Ram250)
 
 ### Raghava Sai
 
@@ -500,10 +530,16 @@ Together, we developed and deployed VeriSQL as a complete multi-agent Text-to-SQ
 
 ## 🎥 Project Demonstration
 
-**Live Application:** http://www.verisql.in/
+**Live Application:** [http://www.verisql.in/](http://www.verisql.in/)
 
 ---
 
-<p align="center">
-  <strong>VeriSQL – Making Natural Language Database Interaction Safer Through Multi-Agent Intelligence.</strong>
-</p>
+<div align="center">
+
+### VeriSQL
+
+**Making Natural Language Database Interaction Safer Through Multi-Agent Intelligence.**
+
+Built with Python, FastAPI, LangGraph, MCP and AI-powered SQL verification.
+
+</div>
