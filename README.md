@@ -1,286 +1,213 @@
-# VeriSQL – Multi-Agent Text-to-SQL System
-
 <div align="center">
 
-### An MCP-Powered Multi-Agent AI System for Intelligent and Secure SQL Generation
+# VeriSQL
+
+### Multi-Agent Text-to-SQL, Verified Before It Runs
+
+*An MCP-powered system that turns natural-language questions into SQL, independently verifies every query, repairs mistakes automatically, and only then executes it, read-only.*
 
 <p>
-  <a href="http://www.verisql.in/"><strong>🌐 Live Application</strong></a>
-  &nbsp; • &nbsp;
-  <a href="https://github.com/Monish-Ram250"><strong>GitHub Profile</strong></a>
+  <a href="https://www.verisql.in/"><strong>🌐 Live Demo</strong></a>
+  &nbsp;•&nbsp;
+  <a href="#-system-architecture"><strong>Architecture</strong></a>
+  &nbsp;•&nbsp;
+  <a href="#-security-model"><strong>Security</strong></a>
+  &nbsp;•&nbsp;
+  <a href="#-quick-start"><strong>Quick Start</strong></a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Deployment-AWS-orange?style=for-the-badge&logo=amazonaws" />
-  <img src="https://img.shields.io/badge/Backend-FastAPI-green?style=for-the-badge&logo=fastapi" />
-  <img src="https://img.shields.io/badge/AI-Multi--Agent-blue?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Protocol-MCP-purple?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Orchestration-LangGraph-black?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" />
+  <img src="https://img.shields.io/badge/Backend-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" />
+  <img src="https://img.shields.io/badge/Orchestration-LangGraph-000000?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Protocol-MCP-8A2BE2?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/LLM-Groq%20·%20GPT--OSS--20B-F55036?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Deployed%20on-AWS-FF9900?style=for-the-badge&logo=amazonaws&logoColor=white" />
 </p>
-
-**Live Website:** https://www.verisql.in/
 
 </div>
 
----
-
-## 🚀 Live Deployment
-
-VeriSQL is successfully deployed on **Amazon Web Services (AWS)** and publicly accessible.
-
-🌐 **Live Application:** [http://www.verisql.in/](http://www.verisql.in/)
-
-The application enables users to connect relational databases, ask questions in natural language, generate SQL queries, independently verify them, automatically repair incorrect queries and execute approved queries.
+<!-- Add a demo GIF or screenshot here, e.g.:
+<p align="center"><img src="docs/demo.gif" width="850" alt="VeriSQL demo" /></p>
+-->
 
 ---
 
-## 📌 Project Overview
+## 📑 Table of Contents
 
-VeriSQL is an MCP-powered multi-agent Text-to-SQL application that converts natural-language questions into SQL queries, independently verifies generated queries, automatically repairs incorrect SQL and executes approved queries against relational databases.
+- [Why VeriSQL](#-why-verisql)
+- [Highlights](#-highlights)
+- [System Architecture](#-system-architecture)
+- [How a Query Flows](#-how-a-query-flows)
+- [Components](#-components)
+- [Security Model](#-security-model)
+- [Tech Stack](#-tech-stack)
+- [Project Structure](#-project-structure)
+- [Quick Start](#-quick-start)
+- [API Reference](#-api-reference)
+- [Evaluation](#-evaluation)
+- [Deployment](#-deployment)
+- [Known Limitations and Roadmap](#-known-limitations-and-roadmap)
+- [Contributors](#-contributors)
 
-The system uses specialised AI agents and Model Context Protocol (MCP) servers to retrieve database schemas, generate SQL queries, validate query safety, identify errors and perform automated repairs.
+---
 
-It also incorporates long-term semantic memory to retrieve relevant previous query experiences and provide additional context during SQL generation.
+## 🎯 Why VeriSQL
 
-**Project Status:** Fully developed, integrated and deployed on AWS.
+LLMs are good at writing SQL and unreliable at knowing when their SQL is wrong. A generated query can reference a column that doesn't exist, join the wrong tables, filter incorrectly, or, worst of all, modify or expose data it shouldn't.
+
+VeriSQL is built on one principle:
+
+> **Never trust LLM-generated SQL directly. Every query must pass independent validation and controlled execution before results are returned.**
+
+The agent that writes the SQL is never the one that approves it. A separate Verifier MCP server and Evaluator agent check every query, and database-level restrictions back up the application-level checks.
+
+---
+
+## ✨ Highlights
+
+| | |
+|---|---|
+| 🤖 **Writer / Evaluator agents** | Generation and approval are separated, so the writer cannot grade its own work. |
+| 🔌 **Three MCP servers** | Schema, Writer and Verifier are exposed as independent MCP tool servers. |
+| 🔁 **Bounded self-repair** | Repairable queries go back to the Writer with feedback, up to 3 attempts, and are re-verified each time. |
+| 🛡️ **Defence in depth** | SQLGlot statement checks, schema validation, sensitive-column rules, row limits and read-only connections. |
+| 🧠 **Long-term semantic memory** | Past questions, SQL, outcomes and feedback are retrieved by embedding similarity as *context only*, never as trusted SQL. |
+| 🗂️ **Multi-database** | SQLite, PostgreSQL and MySQL support with allowlisted database access. |
+| ☁️ **Deployed** | Full-stack application live on AWS with a custom domain. |
+
+---
 
 ## 🏗️ System Architecture
 
 ```mermaid
 flowchart TD
-    A[User Natural Language Query] --> B[FastAPI Backend]
+    U["User question"] --> API["FastAPI backend"]
+    API --> M
 
-    B --> C[Long-Term Semantic Memory]
-    C --> D[Schema MCP Server]
+    subgraph LG["LangGraph workflow"]
+        M["Retrieve semantic memory"] --> S["Fetch schema context<br/>(Schema MCP)"]
+        S --> W["Writer Agent<br/>generate_sql"]
+        W --> V["Verifier MCP<br/>syntax, safety, schema, read-only run"]
+        V --> E["Evaluator Agent<br/>semantic check"]
+        E --> D{"Decision"}
+        D -->|"Needs repair (max 3 attempts)"| R["Writer Agent<br/>repair_sql"]
+        R --> V
+        D -->|"Accepted"| X["Read-only execution"]
+        D -->|"Rejected (unsafe or unrepairable)"| ERR["Return error with feedback"]
+    end
 
-    D --> E[Writer Agent]
-    E --> F[Writer MCP Server]
-
-    F --> G[Verifier MCP Server]
-    G --> H[Evaluator Agent]
-
-    H --> I{Validation Result}
-
-    I -->|Accepted| J[Read-Only SQL Execution]
-    I -->|Needs Repair| K[Writer Agent Repair]
-
-    K --> G
-
-    I -->|Rejected| L[Return Error]
-
-    J --> M[Final Response]
-    M --> N[Memory Storage]
-    N --> O[Interactive Frontend]
-
-    L --> O
+    X --> RESP["Final response + CSV export"]
+    ERR --> RESP
+    RESP --> MS[("Store experience in memory")]
+    RESP --> UI["Interactive frontend"]
 ```
 
 ---
 
-## ✨ Key Features
+## 🔄 How a Query Flows
 
-### 1. Schema MCP Server
+1. **Ask.** The user connects a database and asks a question in plain English.
+2. **Recall.** Similar past queries are retrieved from semantic memory as extra context.
+3. **Ground.** The Schema MCP server supplies tables, columns, keys and controlled sample values.
+4. **Write.** The Writer Agent generates SQL and a short explanation.
+5. **Verify.** The Verifier MCP server checks syntax, safety, schema validity and read-only execution.
+6. **Evaluate.** The Evaluator Agent judges whether the SQL actually answers the question (joins, columns, filters) and writes actionable feedback.
+7. **Route.** Accepted queries execute. Repairable queries loop back to the Writer. Unsafe queries are rejected outright and never sent through repair.
+8. **Respond and learn.** Results are returned with the SQL and workflow trace, and the outcome is stored in memory.
 
-Responsible for retrieving database metadata and providing schema context to the agents.
+---
 
-- Lists permitted databases.
-- Retrieves table and column definitions.
-- Identifies primary-key and foreign-key relationships.
-- Retrieves controlled sample values.
-- Finds relevant columns based on natural-language questions.
-- Uses database allowlisting and controlled metadata access.
+## 🧩 Components
 
-### 2. Writer Agent
+### Schema MCP Server
+Provides controlled database metadata to the agents.
+- Lists permitted (allowlisted) databases
+- Returns table and column definitions
+- Identifies primary and foreign keys
+- Retrieves limited, controlled sample values
+- Finds columns relevant to a natural-language question
 
-Converts natural-language questions into SQL queries.
+### Writer Agent and Writer MCP Server
+Converts questions into SQL using Groq (GPT-OSS-20B), LangChain prompting, Pydantic structured outputs and SQLGlot parsing.
 
-- Uses Groq with GPT-OSS-20B.
-- Retrieves schema context before generating SQL.
-- Uses LangChain for prompt construction and model interaction.
-- Uses Pydantic for structured outputs.
-- Uses SQLGlot for SQL parsing and validation.
-- Generates SQL explanations.
-- Supports automatic SQL repair using evaluator feedback.
-
-### 3. Writer MCP Server
-
-Exposes SQL generation and repair capabilities through MCP tools.
-
-**Available Tools:**
-
-| Tool | Description |
+| MCP tool | Purpose |
 |---|---|
-| `generate_sql` | Generates SQL from a natural-language question and schema context. |
-| `repair_sql` | Corrects previously generated SQL using evaluator feedback. |
+| `generate_sql` | Generates SQL from a question and schema context |
+| `repair_sql` | Corrects earlier SQL using evaluator feedback |
 
-### 4. Verifier MCP Server
+### Verifier MCP Server
+An independent validation layer that does not trust the Writer's output.
+- SQL syntax validation
+- SQL safety validation
+- Schema validation of referenced tables and columns
+- Read-only query execution
+- Sensitive-column restrictions
+- Result-row limits
 
-Independently validates generated SQL before execution.
+### Evaluator Agent
+Combines deterministic checks with semantic evaluation.
+- Detects incorrect joins, invalid columns and wrong filters
+- Produces feedback the Writer can act on
+- Routes repairable queries back for up to three attempts
+- Rejects unsafe queries immediately
 
-**Verification Capabilities:**
+### Long-Term Semantic Memory
+Persistent, cross-session memory of previous query experiences.
 
-- SQL syntax validation.
-- SQL safety validation.
-- Database schema validation.
-- Read-only query execution.
-- Sensitive-column restrictions.
-- Result-row limits.
+| Setting | Value |
+|---|---|
+| Storage | SQLite |
+| Embedding model | `sentence-transformers/all-MiniLM-L6-v2` (384-dim) |
+| Retrieval | Cosine similarity |
+| Stored | Question, SQL, evaluation outcome, feedback |
+| Behaviour | Prioritises accepted experiences; keeps failed-query warnings |
 
-The Verifier MCP acts as an independent validation layer rather than trusting the Writer Agent's output.
+Retrieved memories are **context, not instructions**. Every new query still goes through full verification.
 
-### 5. Evaluator Agent
+### LangGraph Orchestration
+State management and conditional routing across memory retrieval, generation, evaluation, repair, response and memory storage. The repair node always routes back through verification.
 
-Evaluates whether generated SQL is valid and correctly answers the original question.
-
-- Combines deterministic validation with semantic evaluation.
-- Checks syntax, safety, schema compatibility and execution.
-- Evaluates semantic correctness.
-- Identifies incorrect joins, invalid columns and incorrect filters.
-- Generates actionable feedback.
-- Routes incorrect but repairable queries back to the Writer Agent.
-- Supports a bounded repair loop of up to three attempts.
-
-### 6. Long-Term Semantic Memory
-
-VeriSQL uses persistent semantic memory to reuse relevant previous query experiences across sessions.
-
-**Implementation:**
-
-- SQLite-based persistent memory storage.
-- Sentence Transformers for embedding generation.
-- Embedding model: `sentence-transformers/all-MiniLM-L6-v2`.
-- Embedding dimension: 384.
-- Cosine similarity for retrieving relevant experiences.
-- Stores previous questions, SQL queries, evaluation outcomes and feedback.
-- Prioritises useful accepted experiences while retaining failed-query warnings.
-
-Retrieved memories are used as additional context, not as trusted SQL instructions. Every newly generated query must undergo fresh verification.
-
-### 7. LangGraph Orchestration
-
-LangGraph coordinates the multi-agent workflow through state management and conditional routing.
-
-**Workflow Components:**
-
-1. Memory retrieval.
-2. SQL generation.
-3. SQL evaluation.
-4. Conditional routing.
-5. SQL repair when required.
-6. Final response generation.
-7. Long-term memory storage.
-
-The repair node routes back to evaluation so that every repaired query is checked again.
-
-### 8. Interactive Web Application
-
-The frontend provides an interface for interacting with VeriSQL.
-
-**Features Include:**
-
-- Natural-language query workspace.
-- Database connection management.
-- Schema exploration.
-- Generated SQL display.
-- Agent workflow visibility.
-- Query execution results.
-- CSV export.
-- Query history and memory information.
-
-The frontend is built using HTML, CSS and JavaScript and communicates with the FastAPI backend.
+### Web Application
+HTML/CSS/JavaScript frontend with a query workspace, database connection management, schema explorer, generated-SQL view, agent workflow visibility, result tables, CSV export, and query history.
 
 ---
 
-## 🔐 Security Architecture and Guardrails
+## 🔐 Security Model
 
-Security is a core part of VeriSQL. Since LLM-generated SQL can contain incorrect, destructive or potentially sensitive operations, the system implements multiple layers of validation and database-level restrictions.
+LLM-generated SQL can be wrong, destructive or leak sensitive data, so VeriSQL layers its defences.
 
-### 1. Database Access Guardrails
-
-- Database allowlisting to restrict access to permitted databases.
-- Controlled database connection handling.
-- Read-only SQLite connections for query execution.
-- SQLite `PRAGMA query_only = ON` to prevent database modifications.
-- Restricted access to database metadata and sample values.
-
-### 2. SQL Syntax and Statement Guardrails
-
-SQLGlot is used to parse generated SQL and inspect its structure.
-
-Implemented checks include:
-
-- SQL syntax validation.
-- Single-statement validation.
-- SQL statement-type validation.
-- Rejection of destructive and data-modifying operations.
-
-**Restricted Operations:**
-
-```sql
-INSERT
-UPDATE
-DELETE
-DROP
-ALTER
-CREATE
-```
-
-### 3. Sensitive Data Protection
-
-- Sensitive-column detection.
-- Restrictions on retrieving sensitive sample values.
-- Validation of referenced tables and columns against the actual schema.
-- Restrictions on accessing sensitive fields such as email addresses.
-
-### 4. Query Execution Guardrails
-
-- Read-only SQL execution.
-- Maximum result-row limits.
-- Schema validation before execution.
-- Independent verification before returning query results.
-- Database-level restrictions complementing application-level SQL validation.
-
-### 5. Agent-Level Guardrails
-
-- The Writer Agent generates SQL but does not independently approve its output.
-- The Evaluator checks generated SQL using deterministic and semantic validation.
-- Unsafe queries are rejected rather than sent through the automatic repair loop.
-- SQL repair is limited to a maximum of three attempts.
-- Every repaired query must undergo fresh verification.
-
-### 6. Long-Term Memory Safety
-
-- Retrieved memories are used only as contextual assistance.
-- Previous SQL queries are not treated as trusted or automatically executable instructions.
-- Memory does not bypass current schema or security validation.
-- Every new query must pass the current verification process.
-
-**Known Security Limitation:** The current implementation has a known limitation involving wildcard projections such as `SELECT *`, which may expose restricted columns if sensitive-column checks do not expand wildcard selections against the database schema. Strengthening wildcard handling and column-level access control is a planned security improvement.
-
-**Security Principle:** Never trust LLM-generated SQL directly. Every query must pass independent validation and controlled execution before its results are returned.
+| Threat | Mitigation |
+|---|---|
+| Data modification or destruction | SQLGlot statement-type checks reject `INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`, `CREATE`; SQLite connections are read-only with `PRAGMA query_only = ON` |
+| Stacked or malformed statements | Syntax validation and single-statement enforcement |
+| Hallucinated tables or columns | Validation against the real database schema before execution |
+| Exposure of sensitive fields (e.g. emails) | Sensitive-column detection and restricted sample-value retrieval |
+| Access to unintended databases | Database allowlisting and controlled connection handling |
+| Runaway result sets | Maximum result-row limit |
+| Writer approving its own mistakes | Independent Verifier MCP and Evaluator agent |
+| Poisoned or stale memory | Memory is advisory context only; nothing bypasses current verification |
+| Endless repair loops | Hard cap of three repair attempts; unsafe queries are never repaired |
 
 ---
 
-## 🛠️ Technology Stack
+## 🛠️ Tech Stack
 
 | Category | Technologies |
 |---|---|
-| Programming Language | Python |
+| Language | Python |
 | Backend | FastAPI |
-| AI Model Provider | Groq |
-| AI Model | GPT-OSS-20B |
-| Agent Framework | LangChain |
-| Workflow Orchestration | LangGraph |
-| Agent Communication | Model Context Protocol (MCP) |
-| SQL Parsing | SQLGlot |
-| Structured Validation | Pydantic |
-| Embeddings | Sentence Transformers |
-| Embedding Model | all-MiniLM-L6-v2 |
-| Database | SQLite, PostgreSQL, MySQL |
-| Memory Storage | SQLite |
+| LLM provider / model | Groq, GPT-OSS-20B |
+| Agent framework | LangChain |
+| Orchestration | LangGraph |
+| Agent tooling protocol | Model Context Protocol (MCP) |
+| SQL parsing | SQLGlot |
+| Structured validation | Pydantic |
+| Embeddings | Sentence Transformers (`all-MiniLM-L6-v2`) |
+| Databases | SQLite, PostgreSQL, MySQL |
+| Memory store | SQLite |
 | Frontend | HTML, CSS, JavaScript |
-| Cloud Deployment | AWS |
-| Version Control | Git, GitHub |
+| Cloud | AWS |
 
 ---
 
@@ -288,257 +215,140 @@ CREATE
 
 ```text
 VeriSQL/
-│
 ├── agents/
-│   ├── writer.py
-│   └── evaluator.py
-│
+│   ├── writer.py            # Writer Agent
+│   └── evaluator.py         # Evaluator Agent
 ├── mcp_servers/
-│   ├── schema/
-│   │   └── server.py
-│   ├── writer/
-│   │   └── server.py
-│   └── verifier/
-│       └── server.py
-│
+│   ├── schema/server.py     # Schema MCP
+│   ├── writer/server.py     # Writer MCP
+│   └── verifier/server.py   # Verifier MCP
 ├── frontend/
 │   └── index.html
-│
-├── data/
-│   └── Demo databases and test data
-│
+├── data/                    # Demo databases and test data
 ├── notebooks/
 │   ├── 01_schema_mcp.ipynb
 │   ├── 02_writer_agent_mcp.ipynb
 │   ├── 03_evaluator_agent_mcp.ipynb
 │   └── 04_long_term_memory_langgraph_integration.ipynb
-│
-├── app.py
+├── app.py                   # FastAPI entry point
 ├── requirements.txt
 ├── .env.example
-├── .gitignore
 └── README.md
 ```
 
 ---
 
-## ⚙️ Local Setup and Execution
+## 🚀 Quick Start
 
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/YOUR_USERNAME/VeriSQL-Multi-Agent-Text-to-SQL.git
-
-cd VeriSQL-Multi-Agent-Text-to-SQL
-```
-
-### 2. Create a Virtual Environment
+**Prerequisites:** Python 3.10+ and a [Groq API key](https://console.groq.com/).
 
 ```bash
+# 1. Clone
+git clone https://github.com/Monish-Ram250/VeriSQL.git
+cd VeriSQL
+
+# 2. Virtual environment
 python -m venv venv
-```
+source venv/bin/activate        # Windows: venv\Scripts\activate
 
-**Activate on Windows:**
-
-```bash
-venv\Scripts\activate
-```
-
-**Activate on Linux / macOS:**
-
-```bash
-source venv/bin/activate
-```
-
-### 3. Install Dependencies
-
-```bash
+# 3. Install
 pip install -r requirements.txt
+
+# 4. Configure
+cp .env.example .env            # then add your key
+
+# 5. Run
+uvicorn app:app --reload
 ```
 
-### 4. Configure Environment Variables
-
-Create a `.env` file in the project root.
-
-Add the required credentials:
+`.env`
 
 ```env
 GROQ_API_KEY=your_groq_api_key
 ```
 
-Add any other environment variables required by your configuration.
-
-**Important:** Never commit your actual `.env` file or API keys to GitHub.
-
-### 5. Start the FastAPI Application
-
-```bash
-uvicorn app:app --reload
-```
-
-### 6. Access the Application
+> Never commit your real `.env` file or API keys.
 
 | Service | URL |
 |---|---|
-| VeriSQL Web Application | http://127.0.0.1:8000/ |
-| FastAPI Swagger Documentation | http://127.0.0.1:8000/docs |
-| Backend Health Check | http://127.0.0.1:8000/api/health |
+| Web app | http://127.0.0.1:8000/ |
+| Swagger docs | http://127.0.0.1:8000/docs |
+| Health check | http://127.0.0.1:8000/api/health |
 
 ---
 
-## 🔌 API Endpoints
+## 🔌 API Reference
+
+Interactive request/response schemas are available at `/docs` when the server is running.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/database/connect` | Connect to a database |
-| POST | `/api/database/disconnect` | Disconnect the database |
-| GET | `/api/database/status` | Retrieve connection status |
-| GET | `/api/database/schema` | Retrieve database schema |
-| POST | `/api/query` | Submit a natural-language SQL query |
-| GET | `/api/history` | Retrieve query history |
-| GET | `/api/health` | Check backend health |
-| GET | `/` | Serve the frontend |
+| `POST` | `/api/database/connect` | Connect to a database |
+| `POST` | `/api/database/disconnect` | Disconnect the database |
+| `GET` | `/api/database/status` | Connection status |
+| `GET` | `/api/database/schema` | Retrieve schema |
+| `POST` | `/api/query` | Submit a natural-language question |
+| `GET` | `/api/history` | Query history |
+| `GET` | `/api/health` | Backend health check |
+| `GET` | `/` | Serve the frontend |
 
 ---
 
-## 🧪 Evaluation and Testing
+## 🧪 Evaluation
 
-The initial development benchmark contains eight test cases covering:
+### Development benchmark (8 test cases)
 
-- Basic SQL generation.
-- Salary filtering.
-- Missing JOIN detection.
-- Aggregation queries.
-- Invalid column detection.
-- Incorrect JOIN and column references.
-- Incorrect filter conditions.
-- Sensitive-column access.
-
-### Recorded Development Results
+Coverage: basic generation, salary filtering, missing-JOIN detection, aggregation, invalid columns, incorrect joins and column references, incorrect filters, and sensitive-column access.
 
 | Metric | Result |
 |---|---:|
-| Total test cases | 8 |
+| Test cases | 8 |
 | Completed workflows | 8 |
-| Accepted workflows | 7 |
-| Rejected workflows | 1 |
+| Accepted / Rejected | 7 / 1 |
 | Acceptance rate | 87.5% |
-| Repair attempts | 4 |
-| Successful repairs | 4 |
-| Repair success rate | 100% |
+| Repair attempts → successful | 4 → 4 (100%) |
 
-These are preliminary results from a small development benchmark, not generalised accuracy measurements.
+> ⚠️ These are preliminary results from a small development benchmark, not generalised accuracy measurements. Broader benchmarking is on the roadmap.
 
-### Web Application Testing
-
-The application has also been tested with a multi-table JOIN query involving:
-
-- `employees`
-- `employee_projects`
-- `projects`
-
-The application successfully generated, verified and executed the query, returning 10 rows in the observed test.
+### Web application test
+A multi-table JOIN across `employees`, `employee_projects` and `projects` was generated, verified and executed end to end, returning 10 rows.
 
 ---
 
-## ☁️ AWS Cloud Deployment
+## ☁️ Deployment
 
-VeriSQL is successfully deployed on **Amazon Web Services (AWS)**.
+VeriSQL runs on **AWS** with the FastAPI backend, interactive frontend, MCP servers and multi-agent workflow integrated, and is publicly reachable through a custom domain.
 
-**Deployment Highlights:**
-
-- AWS cloud hosting.
-- FastAPI backend integration.
-- Interactive frontend deployment.
-- Integrated multi-agent workflow.
-- MCP server integration.
-- Database connectivity and query execution.
-- Public accessibility through a custom domain.
-
-### Live Application
-
-<div align="center">
-
-**🌐 http://www.verisql.in/**
-
-<a href="http://www.verisql.in/">
-  <strong>Visit VeriSQL</strong>
-</a>
-
-</div>
+**🌐 Live application: https://www.verisql.in/**
 
 ---
 
-## 👨‍💻 Project Contributors and Responsibilities
+## 🚧 Known Limitations and Roadmap
 
-### Monish Ram
+**Known security limitation:** wildcard projections such as `SELECT *` may expose restricted columns if sensitive-column checks don't expand wildcards against the real schema. Fixing this is the top planned security improvement.
 
-**Role: Backend Developer | AI/ML Engineer**
-
-Responsible for developing the complete backend and agentic AI workflow of VeriSQL.
-
-**Key Contributions:**
-
-- Designed and developed all three MCP servers: Schema, Writer and Verifier.
-- Developed the Writer Agent and Evaluator Agent.
-- Implemented natural-language-to-SQL generation.
-- Developed SQL verification, validation and automated repair mechanisms.
-- Implemented SQL security guardrails and read-only query execution.
-- Designed and integrated long-term semantic memory using Sentence Transformers.
-- Implemented LangGraph-based multi-agent orchestration.
-- Developed the FastAPI backend.
-- Integrated agents, MCP servers, database operations and memory into the backend application.
-- Conducted backend testing and benchmark evaluation.
-
-**GitHub:** [Monish-Ram250](https://github.com/Monish-Ram250)
-
-### Raghava Sai
-
-**Role: Frontend Developer | AWS Cloud Deployment**
-
-Responsible for frontend development and cloud deployment of VeriSQL.
-
-**Key Contributions:**
-
-- Developed the interactive frontend using HTML, CSS and JavaScript.
-- Integrated the frontend with the FastAPI backend.
-- Implemented the user interface for database connections, natural-language queries, generated SQL and query results.
-- Worked on AWS cloud deployment.
-- Configured application hosting and deployment.
-- Contributed to making the application publicly accessible through its custom domain.
-
-### Collaboration
-
-Monish Ram is responsible for backend development, including MCP servers, AI agents, SQL generation and verification, long-term memory, LangGraph orchestration and FastAPI integration.
-
-Raghava Sai is responsible for frontend development and AWS cloud deployment.
-
-Together, we developed and deployed VeriSQL as a complete multi-agent Text-to-SQL application.
+- [ ] Expand wildcards against the schema and enforce column-level access control
+- [ ] Grow the benchmark with more complex SQL and more databases
+- [ ] Improve memory retrieval and per-database memory isolation
+- [ ] Add authentication and multi-user access controls
+- [ ] Add monitoring and reliability improvements
+- [ ] Broader end-to-end testing across PostgreSQL and MySQL
 
 ---
 
-## 🔮 Future Improvements
+## 👥 Contributors
 
-- Strengthen wildcard SQL and column-level security.
-- Expand benchmark coverage with more complex SQL queries.
-- Improve memory retrieval and database isolation.
-- Implement stronger authentication and multi-user access controls.
-- Improve application monitoring and reliability.
-- Conduct broader end-to-end testing across supported databases.
-
----
-
-## 🎥 Project Demonstration
-
-**Live Application:** [http://www.verisql.in/](http://www.verisql.in/)
+| | Role | Responsibilities |
+|---|---|---|
+| **[Monish Ram](https://github.com/Monish-Ram250)** | Backend Developer · AI/ML Engineer | All three MCP servers; Writer and Evaluator agents; SQL generation, verification and automated repair; security guardrails and read-only execution; semantic memory; LangGraph orchestration; FastAPI backend and integration; backend testing and benchmarking |
+| **Raghava Sai** | Frontend Developer · AWS Deployment | HTML/CSS/JS frontend; frontend–backend integration; UI for connections, queries, generated SQL and results; AWS hosting, deployment and custom domain |
 
 ---
 
 <div align="center">
 
 ### VeriSQL
-
-**Making Natural Language Database Interaction Safer Through Multi-Agent Intelligence.**
+**Making natural-language database interaction safer through multi-agent verification.**
 
 Built with Python, FastAPI, LangGraph, MCP and AI-powered SQL verification.
 
